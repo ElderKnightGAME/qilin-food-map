@@ -1,174 +1,10 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>张麒麟力气指数 · 私人美食地图</title>
-  <style>
-    :root {
-      --bg: #111214;
-      --panel: #1a1c20;
-      --border: #2b2e35;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --s5: #ef4444; /* 5星：太有力气 */
-      --s4: #f97316; /* 4星：气头十足 */
-      --s3: #10b981; /* 3星：小有蛮力 */
-      --s2: #60a5fa; /* 2星：有气无力 */
-      --s1: #6b7280; /* 1星：软弱无力 */
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    header {
-      padding: 14px 20px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      z-index: 10;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand h1 {
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-    }
-    .brand span {
-      font-size: 12px;
-      color: var(--muted);
-      background: #252830;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .filter-btn {
-      background: #24272e;
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .filter-btn:hover { border-color: #6b7280; }
-    .filter-btn.active {
-      background: #f3f4f6;
-      color: #111214;
-      font-weight: 600;
-      border-color: #f3f4f6;
-    }
-    select.city-select {
-      background: #24272e;
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      outline: none;
-      cursor: pointer;
-    }
-    .main {
-      display: flex;
-      flex: 1;
-      height: calc(100vh - 62px);
-    }
-    .sidebar {
-      width: 360px;
-      background: var(--panel);
-      border-right: 1px solid var(--border);
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .card {
-      background: #22252b;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.12s ease;
-    }
-    .card:hover {
-      border-color: #6b7280;
-      transform: translateY(-1px);
-    }
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .card-title { font-size: 15px; font-weight: 600; }
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      white-space: nowrap;
-      color: #fff;
-    }
-    .meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .dishes { font-size: 12px; color: #e5e7eb; margin-bottom: 4px; }
-    .comment { font-size: 12px; color: #9ca3af; line-height: 1.45; }
-    #map { flex: 1; height: 100%; }
-
-    @media (max-width: 768px) {
-      .main { flex-direction: column-reverse; }
-      .sidebar { width: 100%; height: 42%; border-right: none; border-top: 1px solid var(--border); }
-      #map { height: 58%; }
-    }
-  </style>
-</head>
-<body>
-
-<header>
-  <div class="brand">
-    <h1>张麒麟力气指数</h1>
-    <span id="count-badge">共 0 家</span>
-  </div>
-  <div class="filters">
-    <select id="cityFilter" class="city-select">
-      <option value="ALL">全部城市</option>
-    </select>
-    <button class="filter-btn active" data-star="ALL">全部星级</button>
-    <button class="filter-btn" data-star="5">★★★★★ 太有力气</button>
-    <button class="filter-btn" data-star="4">★★★★ 气头十足</button>
-    <button class="filter-btn" data-star="3">★★★ 小有蛮力</button>
-    <button class="filter-btn" data-star="2">★★ 有气无力</button>
-    <button class="filter-btn" data-star="1">★ 软弱无力</button>
-  </div>
-</header>
-
-<div class="main">
-  <div class="sidebar" id="list"></div>
-  <div id="map"></div>
-</div>
-
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- 引入轻量 CSV 解析库 PapaParse -->
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script>
+  // ▼▼▼ 替换成你自己的 Google Sheets “发布为 CSV” 链接 ▼▼▼
+  const SHEET_CSV_URL = "你的_GOOGLE_SHEETS_CSV_链接";
+
   const RATING_META = {
     5: { label: "5星 · 太有力气", color: "#ef4444" },
     4: { label: "4星 · 气头十足", color: "#f97316" },
@@ -177,51 +13,59 @@
     1: { label: "1星 · 软弱无力", color: "#6b7280" }
   };
 
-  // 在这里维护你的餐厅列表（可直接从 Google Sheets 导出或手动追加）
-  const RESTAURANTS = [
-    {
-      name: "示例：回民街老字号泡馍",
-      city: "西安",
-      category: "清真 / 泡馍",
-      star: 5,
-      lat: 34.2658,
-      lng: 108.9398,
-      dishes: "优质牛肉泡馍、糖蒜",
-      price: "¥45",
-      comment: "汤头厚重不腻，馍块吸饱牛骨高汤，吃完力气值直接拉满。"
-    },
-    {
-      name: "示例：西麻布 鮨 いち (Sushi Ichi)",
-      city: "东京",
-      category: "日料 / Omakase",
-      star: 5,
-      lat: 35.6612,
-      lng: 139.7234,
-      dishes: "熟成大腹、鲍鱼肝酱",
-      price: "¥2500",
-      comment: "稳定发挥的顶级板前体验，节奏与醋饭温度无可挑剔。"
-    },
-    {
-      name: "示例：某网红轻食沙拉店",
-      city: "西安",
-      category: "简餐",
-      star: 1,
-      lat: 34.2305,
-      lng: 108.9480,
-      dishes: "鸡胸肉藜麦碗",
-      price: "¥58",
-      comment: "菜叶子比脸还干净，毫无灵魂，吃完软弱无力。"
-    }
-  ];
+  let RESTAURANTS = [];
 
-  let map, infoWindow;
-  let markers = [];
+  const map = L.map("map", { zoomControl: true }).setView([34.2658, 108.9398], 5);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxZoom: 19
+  }).addTo(map);
+
+  let markersLayer = L.layerGroup().addTo(map);
   let activeStar = "ALL";
   let activeCity = "ALL";
+
+  function parseStar(val) {
+    const match = String(val || "").match(/[1-5]/);
+    return match ? Number(match[0]) : 3;
+  }
+
+  function loadFromGoogleSheet() {
+    document.getElementById("count-badge").textContent = "同步中...";
+    Papa.parse(SHEET_CSV_URL, {
+      download: true,
+      header: true,
+      skipEmptyLines: true,
+      complete: function(results) {
+        RESTAURANTS = results.data
+          .map(row => ({
+            name: (row["店名"] || "").trim(),
+            city: (row["城市"] || "未分类").trim(),
+            category: (row["菜系"] || "美食").trim(),
+            star: parseStar(row["力气指数"]),
+            lat: parseFloat(row["纬度"]),
+            lng: parseFloat(row["经度"]),
+            dishes: (row["招牌必点"] || "-").trim(),
+            price: (row["人均"] || "-").trim(),
+            comment: (row["简评"] || "").trim()
+          }))
+          .filter(item => item.name && !isNaN(item.lat) && !isNaN(item.lng));
+
+        initCityOptions();
+        initStarButtons();
+        render();
+      },
+      error: function(err) {
+        document.getElementById("count-badge").textContent = "加载失败";
+        console.error("读取 Google Sheets 失败：", err);
+      }
+    });
+  }
 
   function initCityOptions() {
     const cities = [...new Set(RESTAURANTS.map(r => r.city))];
     const select = document.getElementById("cityFilter");
+    select.innerHTML = '<option value="ALL">全部城市</option>';
     cities.forEach(c => {
       const opt = document.createElement("option");
       opt.value = c;
@@ -245,22 +89,10 @@
     });
   }
 
-  function createMarkerIcon(color) {
-    return {
-      path: google.maps.SymbolPath.CIRCLE,
-      fillColor: color,
-      fillOpacity: 1,
-      strokeColor: "#ffffff",
-      strokeWeight: 2,
-      scale: 9
-    };
-  }
-
   function render() {
     const listEl = document.getElementById("list");
     listEl.innerHTML = "";
-    markers.forEach(m => m.setMap(null));
-    markers = [];
+    markersLayer.clearLayers();
 
     const filtered = RESTAURANTS.filter(r => {
       const matchStar = activeStar === "ALL" || String(r.star) === activeStar;
@@ -269,37 +101,39 @@
     });
 
     document.getElementById("count-badge").textContent = `共 ${filtered.length} 家`;
-    const bounds = new google.maps.LatLngBounds();
+    const bounds = [];
 
     filtered.forEach(item => {
-      const meta = RATING_META[item.star];
-      const position = { lat: item.lat, lng: item.lng };
-      bounds.extend(position);
+      const meta = RATING_META[item.star] || RATING_META[3];
+      const latlng = [item.lat, item.lng];
+      bounds.push(latlng);
 
-      const marker = new google.maps.Marker({
-        position,
-        map,
-        title: item.name,
-        icon: createMarkerIcon(meta.color)
+      const marker = L.circleMarker(latlng, {
+        radius: 9,
+        fillColor: meta.color,
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.95
       });
 
-      const infoHtml = `
-        <div style="color:#111;max-width:240px;font-family:sans-serif;line-height:1.5;">
+      const popupHtml = `
+        <div style="min-width:210px;line-height:1.5;">
           <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${item.name}</div>
           <span style="display:inline-block;background:${meta.color};color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;margin-bottom:6px;">
             ${meta.label}
           </span>
-          <div style="font-size:12px;color:#555;">${item.city} · ${item.category} · 人均 ${item.price}</div>
+          <div style="font-size:12px;color:#cbd5e1;">${item.city} · ${item.category} · 人均 ${item.price}</div>
           <div style="font-size:12px;margin-top:4px;"><b>必点：</b>${item.dishes}</div>
-          <div style="font-size:12px;color:#333;margin-top:4px;">${item.comment}</div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:4px;">${item.comment}</div>
+          <a href="https://www.google.com/maps?q=${item.lat},${item.lng}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:12px;color:#60a5fa;text-decoration:none;">
+            在 Google Maps 中打开导航 ↗
+          </a>
         </div>
       `;
 
-      marker.addListener("click", () => {
-        infoWindow.setContent(infoHtml);
-        infoWindow.open(map, marker);
-      });
-      markers.push(marker);
+      marker.bindPopup(popupHtml);
+      marker.addTo(markersLayer);
 
       const card = document.createElement("div");
       card.className = "card";
@@ -311,37 +145,21 @@
         <div class="meta">${item.city} · ${item.category} · 人均 ${item.price}</div>
         <div class="dishes">招牌：${item.dishes}</div>
         <div class="comment">${item.comment}</div>
+        <a class="gmaps-link" href="https://www.google.com/maps?q=${item.lat},${item.lng}" target="_blank" rel="noopener" onclick="event.stopPropagation();">
+          在 Google Maps 中打开 ↗
+        </a>
       `;
       card.addEventListener("click", () => {
-        map.panTo(position);
-        map.setZoom(15);
-        infoWindow.setContent(infoHtml);
-        infoWindow.open(map, marker);
+        map.flyTo(latlng, 15, { duration: 0.6 });
+        marker.openPopup();
       });
       listEl.appendChild(card);
     });
 
-    if (filtered.length > 0) {
-      map.fitBounds(bounds);
-      if (filtered.length === 1) map.setZoom(15);
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
     }
   }
 
-  function initMap() {
-    map = new google.maps.Map(document.getElementById("map"), {
-      center: { lat: 34.2658, lng: 108.9398 },
-      zoom: 12,
-      mapTypeControl: false,
-      streetViewControl: false
-    });
-    infoWindow = new google.maps.InfoWindow();
-    initCityOptions();
-    initStarButtons();
-    render();
-  }
+  loadFromGoogleSheet();
 </script>
-
-<!-- 替换 YOUR_GOOGLE_MAPS_API_KEY 为你的 Google Cloud Maps JavaScript API Key -->
-<script async defer src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap"></script>
-</body>
-</html>
