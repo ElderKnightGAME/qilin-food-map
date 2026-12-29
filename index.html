@@ -1,7 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>张麒麟力气指数 · 私人美食地图</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #111214;
+      --panel: #1a1c20;
+      --border: #2b2e35;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 1000;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      background: #252830;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .filter-btn {
+      background: #24272e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover { border-color: #6b7280; }
+    .filter-btn.active {
+      background: #f3f4f6;
+      color: #111214;
+      font-weight: 600;
+      border-color: #f3f4f6;
+    }
+    select.city-select {
+      background: #24272e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+    .main { display: flex; flex: 1; height: calc(100vh - 62px); }
+    .sidebar {
+      width: 360px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: #22252b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .card:hover { border-color: #6b7280; transform: translateY(-1px); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card-title { font-size: 15px; font-weight: 600; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      color: #fff;
+    }
+    .meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .dishes { font-size: 12px; color: #e5e7eb; margin-bottom: 4px; }
+    .comment { font-size: 12px; color: #9ca3af; line-height: 1.45; }
+    .gmaps-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #60a5fa;
+      text-decoration: none;
+    }
+    .gmaps-link:hover { text-decoration: underline; }
+    #map { flex: 1; height: 100%; background: #181a1f; }
+    .leaflet-popup-content-wrapper {
+      background: #1f2228;
+      color: #f3f4f6;
+      border: 1px solid #353942;
+      border-radius: 10px;
+    }
+    .leaflet-popup-tip { background: #1f2228; }
+    @media (max-width: 768px) {
+      .main { flex-direction: column-reverse; }
+      .sidebar { width: 100%; height: 42%; border-right: none; border-top: 1px solid var(--border); }
+      #map { height: 58%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>张麒麟力气指数</h1>
+    <span id="count-badge">共 0 家</span>
+  </div>
+  <div class="filters">
+    <select id="cityFilter" class="city-select">
+      <option value="ALL">全部城市</option>
+    </select>
+    <button class="filter-btn active" data-star="ALL">全部星级</button>
+    <button class="filter-btn" data-star="5">★★★★★ 太有力气</button>
+    <button class="filter-btn" data-star="4">★★★★ 气头十足</button>
+    <button class="filter-btn" data-star="3">★★★ 小有蛮力</button>
+    <button class="filter-btn" data-star="2">★★ 有气无力</button>
+    <button class="filter-btn" data-star="1">★ 软弱无力</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="sidebar" id="list"></div>
+  <div id="map"></div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script>
-  // ▼▼▼ 替换成你的 Google Sheets “发布为 CSV” 链接 ▼▼▼
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS2JzTN4hKrtzuwsuxoP3qwjPpJIJrMNmEdPkMjiH8KOW-w_a1Wwg86UXaxkHddmWRwkOHNY8Ki9hMd/pub?gid=0&single=true&output=csv";
 
   const RATING_META = {
@@ -29,20 +188,16 @@
     return match ? Number(match[0]) : 3;
   }
 
-  // 自动从 Google Maps 长链接或坐标字符串中提取经纬度
   function extractLatLng(input) {
     const str = String(input || "").trim();
     if (!str) return null;
 
-    // 1. 匹配 !3d纬度!4d经度（Google Maps 地点精准坐标）
     let m = str.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
     if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
 
-    // 2. 匹配 @纬度,经度（浏览器地址栏常见格式）
     m = str.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
     if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
 
-    // 3. 匹配 ?q=纬度,经度 或直接填写 "34.2658, 108.9398"
     m = str.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
     if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
 
@@ -191,3 +346,5 @@
 
   loadFromGoogleSheet();
 </script>
+</body>
+</html>
