@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>张麒麟力气指数 · 私人美食地图</title>
+  <!-- 网页标签页小图标（Favicon） & 手机桌面图标 -->
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -24,7 +27,7 @@
       overflow: hidden;
     }
     header {
-      padding: 14px 20px;
+      padding: 12px 20px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -43,7 +46,20 @@
       padding: 3px 8px;
       border-radius: 999px;
     }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .header-logo {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
     .filter-btn {
       background: #24272e;
       color: var(--text);
@@ -71,7 +87,7 @@
       outline: none;
       cursor: pointer;
     }
-    .main { display: flex; flex: 1; height: calc(100vh - 62px); }
+    .main { display: flex; flex: 1; height: calc(100vh - 64px); }
     .sidebar {
       width: 360px;
       background: var(--panel);
@@ -130,6 +146,7 @@
       .main { flex-direction: column-reverse; }
       .sidebar { width: 100%; height: 42%; border-right: none; border-top: 1px solid var(--border); }
       #map { height: 58%; }
+      .header-logo { width: 32px; height: 32px; }
     }
   </style>
 </head>
@@ -140,16 +157,20 @@
     <h1>张麒麟力气指数</h1>
     <span id="count-badge">共 0 家</span>
   </div>
-  <div class="filters">
-    <select id="cityFilter" class="city-select">
-      <option value="ALL">全部城市</option>
-    </select>
-    <button class="filter-btn active" data-star="ALL">全部星级</button>
-    <button class="filter-btn" data-star="5">★★★★★ 太有力气</button>
-    <button class="filter-btn" data-star="4">★★★★ 气头十足</button>
-    <button class="filter-btn" data-star="3">★★★ 小有蛮力</button>
-    <button class="filter-btn" data-star="2">★★ 有气无力</button>
-    <button class="filter-btn" data-star="1">★ 软弱无力</button>
+  <div class="header-right">
+    <div class="filters">
+      <select id="cityFilter" class="city-select">
+        <option value="ALL">全部城市</option>
+      </select>
+      <button class="filter-btn active" data-star="ALL">全部星级</button>
+      <button class="filter-btn" data-star="5">★★★★★ 太有力气</button>
+      <button class="filter-btn" data-star="4">★★★★ 气头十足</button>
+      <button class="filter-btn" data-star="3">★★★ 小有蛮力</button>
+      <button class="filter-btn" data-star="2">★★ 有气无力</button>
+      <button class="filter-btn" data-star="1">★ 软弱无力</button>
+    </div>
+    <!-- 网页右上角 Logo -->
+    <img src="logo.png" alt="张麒麟力气指数 Logo" class="header-logo" />
   </div>
 </header>
 
@@ -206,7 +227,8 @@
 
   function loadFromGoogleSheet() {
     document.getElementById("count-badge").textContent = "同步中...";
-    Papa.parse(SHEET_CSV_URL, {
+    const fetchUrl = `${SHEET_CSV_URL}&_t=${Date.now()}`;
+    Papa.parse(fetchUrl, {
       download: true,
       header: true,
       skipEmptyLines: true,
